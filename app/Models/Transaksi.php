@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Transaksi extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'kode_transaksi', 'customer_id', 'user_id', 'tanggal_masuk',
+        'estimasi_selesai', 'tanggal_ambil', 'total_harga', 'status',
+        'catatan', 'operator_ambil_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_masuk'     => 'date',
+            'estimasi_selesai'  => 'date',
+            'tanggal_ambil'     => 'date',
+            'total_harga'       => 'decimal:2',
+        ];
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function operatorAmbil()
+    {
+        return $this->belongsTo(User::class, 'operator_ambil_id');
+    }
+
+    public function details()
+    {
+        return $this->hasMany(DetailTransaksi::class);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match((int)$this->status) {
+            0 => 'Baru',
+            1 => 'Proses',
+            2 => 'Selesai',
+            3 => 'Diambil',
+            default => 'Unknown',
+        };
+    }
+
+    public function getStatusColorAttribute(): string
+    {
+        return match((int)$this->status) {
+            0 => 'warning',
+            1 => 'info',
+            2 => 'success',
+            3 => 'secondary',
+            default => 'dark',
+        };
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+        static::creating(function ($model) {
+            if (empty($model->kode_transaksi)) {
+                $last = static::latest('id')->first();
+                $number = $last ? ((int) substr($last->kode_transaksi, 4)) + 1 : 1;
+                $model->kode_transaksi = 'TRX' . date('Ymd') . str_pad($number, 4, '0', STR_PAD_LEFT);
+            }
+        });
+    }
+}
