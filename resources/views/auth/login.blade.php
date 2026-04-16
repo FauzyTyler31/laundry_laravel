@@ -147,9 +147,9 @@
 
     <div class="login-card">
         <div class="brand">
-            <div class="brand-icon"><i class="bi bi-droplet-fill"></i></div>
+            <div class="brand-icon"><img src="{{ asset('images/laundry.png') }}" alt="Logo" style="width:40px;height:40px;object-fit:contain;"></div>
             <div class="brand-name">Laundryer</div>
-            <div class="brand-sub">Sistem Informasi Laundry</div>
+            <div class="brand-sub">We Laundry You Relax</div>
         </div>
 
         @if($errors->any())

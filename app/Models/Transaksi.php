@@ -11,8 +11,8 @@ class Transaksi extends Model
 
     protected $fillable = [
         'kode_transaksi', 'customer_id', 'user_id', 'tanggal_masuk',
-        'estimasi_selesai', 'tanggal_ambil', 'total_harga', 'status',
-        'catatan', 'operator_ambil_id',
+        'estimasi_selesai', 'tanggal_ambil', 'total_harga', 'pajak',
+        'total_bayar', 'status', 'catatan', 'operator_ambil_id',
     ];
 
     protected function casts(): array
@@ -22,6 +22,8 @@ class Transaksi extends Model
             'estimasi_selesai'  => 'date',
             'tanggal_ambil'     => 'date',
             'total_harga'       => 'decimal:2',
+            'pajak'             => 'decimal:2',
+            'total_bayar'       => 'decimal:2',
         ];
     }
 
@@ -72,9 +74,14 @@ class Transaksi extends Model
         parent::boot();
         static::creating(function ($model) {
             if (empty($model->kode_transaksi)) {
-                $last = static::latest('id')->first();
-                $number = $last ? ((int) substr($last->kode_transaksi, 4)) + 1 : 1;
-                $model->kode_transaksi = 'TRX' . date('Ymd') . str_pad($number, 4, '0', STR_PAD_LEFT);
+                $today  = date('Ymd');
+                $prefix = 'TRX' . $today;
+                // Ambil transaksi terakhir HARI INI saja
+                $last   = static::where('kode_transaksi', 'like', $prefix . '%')
+                                 ->latest('id')->first();
+                // Ambil 4 digit terakhir sebagai nomor urut
+                $number = $last ? ((int) substr($last->kode_transaksi, -4)) + 1 : 1;
+                $model->kode_transaksi = $prefix . str_pad($number, 4, '0', STR_PAD_LEFT);
             }
         });
     }

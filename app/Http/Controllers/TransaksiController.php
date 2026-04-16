@@ -57,7 +57,7 @@ class TransaksiController extends Controller
             'catatan'              => 'nullable|string|max:500',
             'services'             => 'required|array|min:1',
             'services.*.jenis_service_id' => 'required|exists:jenis_services,id',
-            'services.*.berat_kg'         => 'required|numeric|min:0.1',
+            'services.*.berat_kg'           => 'required|numeric|min:0.1',
         ], [
             'customer_id.required'  => 'Customer wajib dipilih.',
             'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
@@ -82,12 +82,17 @@ class TransaksiController extends Controller
                 ];
             }
 
+            $pajak      = round($totalHarga * 0.10, 2);
+            $totalBayar = $totalHarga + $pajak;
+
             $transaksi = Transaksi::create([
                 'customer_id'      => $request->customer_id,
                 'user_id'          => auth()->id(),
                 'tanggal_masuk'    => $request->tanggal_masuk,
                 'estimasi_selesai' => $request->estimasi_selesai,
                 'total_harga'      => $totalHarga,
+                'pajak'            => $pajak,
+                'total_bayar'      => $totalBayar,
                 'status'           => 0,
                 'catatan'          => $request->catatan,
             ]);

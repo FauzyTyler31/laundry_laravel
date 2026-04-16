@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') - Laundry Pro</title>
+    <title>@yield('title', 'Dashboard') - Laundryer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -65,7 +65,6 @@
 
         .sidebar-brand-icon {
             width: 42px; height: 42px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
             border-radius: 12px;
             display: flex; align-items: center; justify-content: center;
             font-size: 18px; color: white;
@@ -320,11 +319,11 @@
 <aside class="sidebar" id="sidebar">
     <a href="{{ route('dashboard') }}" class="sidebar-brand">
         <div class="sidebar-brand-icon">
-            <i class="bi bi-droplet-fill"></i>
+            <img src="{{ asset('images/laundry.png') }}" alt="Logo" style="width:40px;height:40px;object-fit:contain;">
         </div>
         <div class="sidebar-brand-text">
-            <div class="name">Laundry Pro</div>
-            <div class="sub">Sistem Informasi Laundry</div>
+            <div class="name">Laundryer</div>
+            <div class="sub">We Laundry You Relax</div>
         </div>
     </a>
 
@@ -420,7 +419,7 @@
             </button>
             <div>
                 <div class="topbar-title">@yield('page-title', 'Dashboard')</div>
-                <div class="topbar-subtitle">@yield('page-subtitle', 'Selamat datang di Laundry Pro')</div>
+                <div class="topbar-subtitle">@yield('page-subtitle', 'Selamat datang di Laundryer')</div>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">

@@ -153,7 +153,17 @@
         <div class="total-preview mb-3">
             <div style="font-size:13px;opacity:0.85;">Total Pembayaran</div>
             <div id="grandTotal" style="font-size:28px;font-weight:800;margin:4px 0;">Rp 0</div>
-            <div id="summaryItems" style="font-size:12px;opacity:0.75;margin-top:8px;border-top:1px solid rgba(255,255,255,0.2);padding-top:8px;"></div>
+            <div style="font-size:12px;opacity:0.8;margin-top:10px;border-top:1px solid rgba(255,255,255,0.2);padding-top:8px;">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Subtotal</span>
+                    <span id="previewSubtotal">Rp 0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Pajak (10%)</span>
+                    <span id="previewPajak">Rp 0</span>
+                </div>
+                <div style="border-top:1px solid rgba(255,255,255,0.2);margin:6px 0;padding-top:6px;" id="summaryItems"></div>
+            </div>
         </div>
 
         <button type="submit" class="btn btn-primary w-100" style="padding:14px; font-size:15px;">
@@ -269,10 +279,10 @@ function updateSubtotal(idx) {
 }
 
 function updateGrandTotal() {
-    let total = 0;
+    const TAX_RATE = 0.10;
+    let subtotal = 0;
     let items = [];
     document.querySelectorAll('.service-row').forEach(row => {
-        const idx = row.dataset.row;
         const s = row.querySelector('.service-select');
         const b = row.querySelector('.berat-input');
         const opt = s?.options[s.selectedIndex];
@@ -280,12 +290,17 @@ function updateGrandTotal() {
         const berat = parseFloat(b?.value || 0);
         if (harga && berat) {
             const sub = harga * berat;
-            total += sub;
+            subtotal += sub;
             items.push(`${opt.text.split(' - ')[0]}: ${berat}kg = Rp ${sub.toLocaleString('id-ID')}`);
         }
     });
-    document.getElementById('grandTotal').textContent = 'Rp ' + total.toLocaleString('id-ID');
-    document.getElementById('summaryItems').innerHTML = items.map(i => `<div>${i}</div>`).join('');
+    const pajak = subtotal * TAX_RATE;
+    const total = subtotal + pajak;
+
+    document.getElementById('previewSubtotal').textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
+    document.getElementById('previewPajak').textContent    = 'Rp ' + Math.round(pajak).toLocaleString('id-ID');
+    document.getElementById('grandTotal').textContent      = 'Rp ' + Math.round(total).toLocaleString('id-ID');
+    document.getElementById('summaryItems').innerHTML      = items.map(i => `<div style="opacity:0.75;font-size:11px;">${i}</div>`).join('');
 }
 
 function removeRow(btn) {

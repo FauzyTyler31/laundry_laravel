@@ -68,8 +68,16 @@
                         </tbody>
                         <tfoot style="background:#f8fafc;">
                             <tr>
-                                <td colspan="4" class="text-end fw-700">TOTAL</td>
-                                <td class="text-end fw-800" style="font-size:16px;color:#6366f1;">Rp {{ number_format($transaksi->total_harga, 0, ',', '.') }}</td>
+                                <td colspan="4" class="text-end text-muted">Subtotal</td>
+                                <td class="text-end fw-700">Rp {{ number_format($transaksi->total_harga, 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">Pajak (10%)</td>
+                                <td class="text-end fw-700" style="color:#f59e0b;">Rp {{ number_format($transaksi->pajak, 0, ',', '.') }}</td>
+                            </tr>
+                            <tr style="border-top:2px solid #e2e8f0;">
+                                <td colspan="4" class="text-end fw-800">TOTAL BAYAR</td>
+                                <td class="text-end fw-800" style="font-size:16px;color:#6366f1;">Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}</td>
                             </tr>
                         </tfoot>
                     </table>

@@ -14,7 +14,7 @@
     @if($user->isAdmin() || $user->isOperator())
     <div class="col-6 col-md-3">
         <div class="stat-card stat-primary">
-            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-icon"><img src="{{ asset('images/customer.png') }}" alt="Logo" style="width:40px;height:40px;object-fit:contain;"></div>
             <div class="stat-value">{{ number_format($stats['total_customer']) }}</div>
             <div class="stat-label">Total Customer</div>
         </div>
