@@ -10,7 +10,7 @@ class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Customer::withCount('transaksis');
+        $query = Customer::withCount('transaksis')->where('is_member', true);
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -40,9 +40,11 @@ class CustomerController extends Controller
         ]);
 
         $customer = Customer::create([
-            'nama'    => $request->nama,
-            'telepon' => $request->telepon,
-            'alamat'  => $request->alamat,
+            'nama'                 => $request->nama,
+            'telepon'              => $request->telepon,
+            'alamat'               => $request->alamat,
+            'is_member'            => true,
+            'member_discount_used' => false,
         ]);
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -92,7 +94,7 @@ class CustomerController extends Controller
             ->orWhere('kode_customer', 'like', "%{$query}%")
             ->orWhere('telepon', 'like', "%{$query}%")
             ->take(10)
-            ->get(['id', 'kode_customer', 'nama', 'telepon', 'alamat']);
+            ->get(['id', 'kode_customer', 'nama', 'telepon', 'alamat', 'is_member', 'member_discount_used']);
         return response()->json($customers);
     }
 }

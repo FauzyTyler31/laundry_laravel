@@ -26,7 +26,7 @@
                                 @else #94a3b8 @endif;"></i>
                             {{ $transaksi->status_label }}
                         </span>
-                        <div style="font-size:24px;font-weight:800;margin-top:8px;">Rp {{ number_format($transaksi->total_harga, 0, ',', '.') }}</div>
+                        <div style="font-size:24px;font-weight:800;margin-top:8px;">Rp {{ number_format($transaksi->total_bayar, 0, ',', '.') }}</div>
                         <div style="font-size:13px;opacity:0.8;">Total Pembayaran</div>
                     </div>
                 </div>
@@ -71,6 +71,21 @@
                                 <td colspan="4" class="text-end text-muted">Subtotal</td>
                                 <td class="text-end fw-700">Rp {{ number_format($transaksi->total_harga, 0, ',', '.') }}</td>
                             </tr>
+                            @if($transaksi->diskon > 0)
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">
+                                    Diskon
+                                    @if($transaksi->kode_voucher && $transaksi->customer->is_member)
+                                        <span class="badge" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);font-size:10px;">Member + Voucher {{ $transaksi->persen_diskon }}%</span>
+                                    @elseif($transaksi->customer->is_member)
+                                        <span class="badge" style="background:linear-gradient(135deg,#10b981,#059669);font-size:10px;"><i class="bi bi-star-fill me-1"></i>Member {{ $transaksi->persen_diskon }}%</span>
+                                    @elseif($transaksi->kode_voucher)
+                                        <span class="badge" style="background:linear-gradient(135deg,#f59e0b,#d97706);font-size:10px;"><i class="bi bi-ticket-perforated me-1"></i>Voucher {{ $transaksi->persen_diskon }}%</span>
+                                    @endif
+                                </td>
+                                <td class="text-end fw-700" style="color:#10b981;">- Rp {{ number_format($transaksi->diskon, 0, ',', '.') }}</td>
+                            </tr>
+                            @endif
                             <tr>
                                 <td colspan="4" class="text-end text-muted">Pajak (10%)</td>
                                 <td class="text-end fw-700" style="color:#f59e0b;">Rp {{ number_format($transaksi->pajak, 0, ',', '.') }}</td>
@@ -106,12 +121,23 @@
                         {{ strtoupper(substr($transaksi->customer->nama,0,1)) }}
                     </div>
                     <div>
-                        <div class="fw-700">{{ $transaksi->customer->nama }}</div>
+                        <div class="fw-700 d-flex align-items-center gap-2">
+                            {{ $transaksi->customer->nama }}
+                            @if($transaksi->customer->is_member)
+                            <span class="badge" style="background:linear-gradient(135deg,#10b981,#059669);font-size:10px;"><i class="bi bi-star-fill me-1"></i>Member</span>
+                            @endif
+                        </div>
                         <small class="text-muted">{{ $transaksi->customer->kode_customer }}</small>
                     </div>
                 </div>
                 <div class="mb-2"><small class="text-muted d-block">Telepon</small>{{ $transaksi->customer->telepon }}</div>
-                <div><small class="text-muted d-block">Alamat</small>{{ $transaksi->customer->alamat ?: '-' }}</div>
+                <div class="mb-2"><small class="text-muted d-block">Alamat</small>{{ $transaksi->customer->alamat ?: '-' }}</div>
+                @if($transaksi->kode_voucher)
+                <div class="mt-2 p-2" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+                    <small class="text-muted d-block"><i class="bi bi-ticket-perforated me-1"></i>Kode Voucher</small>
+                    <strong style="color:#d97706;letter-spacing:0.05em;">{{ $transaksi->kode_voucher }}</strong>
+                </div>
+                @endif
             </div>
         </div>
 

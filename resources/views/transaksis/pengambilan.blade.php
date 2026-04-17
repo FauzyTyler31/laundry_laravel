@@ -53,7 +53,12 @@
                                     {{ strtoupper(substr($trx->customer->nama,0,1)) }}
                                 </div>
                                 <div>
-                                    <div class="fw-600">{{ $trx->customer->nama }}</div>
+                                    <div class="fw-600 d-flex align-items-center gap-1">
+                                        {{ $trx->customer->nama }}
+                                        @if($trx->customer->is_member)
+                                        <span class="badge" style="background:linear-gradient(135deg,#10b981,#059669);font-size:9px;"><i class="bi bi-star-fill"></i> Member</span>
+                                        @endif
+                                    </div>
                                     <small class="text-muted">{{ $trx->customer->telepon }}</small>
                                 </div>
                             </div>
@@ -63,19 +68,30 @@
                             <span class="badge bg-primary bg-opacity-10 text-primary">{{ $trx->details->count() }} layanan</span>
                         </td>
                         <td>
-                            <span class="fw-700" style="font-size:15px;">Rp {{ number_format($trx->total_harga, 0, ',', '.') }}</span>
+                            {{-- Tampilkan total_bayar (sudah include diskon & pajak) --}}
+                            <span class="fw-700" style="font-size:15px;color:#6366f1;">Rp {{ number_format($trx->total_bayar, 0, ',', '.') }}</span>
+                            @if($trx->diskon > 0)
+                            <br><small class="text-success"><i class="bi bi-tag-fill me-1"></i>Hemat Rp {{ number_format($trx->diskon, 0, ',', '.') }}</small>
+                            @endif
                         </td>
                         <td>
                             <div class="d-flex gap-1">
                                 <a href="{{ route('transaksis.show', $trx) }}" class="btn btn-sm" style="background:#f1f5f9;" title="Detail">
                                     <i class="bi bi-eye"></i>
                                 </a>
+                                {{-- Pass semua data dari DB: subtotal, diskon, persen_diskon, pajak, total_bayar --}}
                                 <button type="button" class="btn btn-sm btn-success"
                                     onclick="bukaPembayaran(
                                         {{ $trx->id }},
                                         '{{ addslashes($trx->customer->nama) }}',
                                         '{{ $trx->kode_transaksi }}',
-                                        {{ $trx->total_harga }}
+                                        {{ $trx->total_harga }},
+                                        {{ $trx->diskon }},
+                                        {{ $trx->persen_diskon }},
+                                        {{ $trx->pajak }},
+                                        {{ $trx->total_bayar }},
+                                        '{{ $trx->kode_voucher ?? '' }}',
+                                        {{ $trx->customer->is_member ? 'true' : 'false' }}
                                     )">
                                     <i class="bi bi-cash-coin me-1"></i>Bayar & Ambil
                                 </button>
@@ -121,11 +137,24 @@
                     <small class="text-muted" id="pay-kode"></small>
                 </div>
 
-                Total Pembayaran
+                <p class="text-muted mb-2" style="font-size:13px;">Rincian Pembayaran</p>
                 <div class="mb-3 p-3" style="background:#fafafa;border-radius:10px;border:1.5px solid #e2e8f0;">
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted">Subtotal</span>
+                        <span class="text-muted">Subtotal Layanan</span>
                         <span class="fw-600" id="pay-subtotal"></span>
+                    </div>
+                    {{-- Baris diskon: hanya muncul jika ada diskon --}}
+                    <div class="d-flex justify-content-between mb-2" id="pay-diskon-row" style="display:none!important;">
+                        <span class="text-success" id="pay-diskon-label">Diskon (0%)</span>
+                        <span class="fw-600 text-success" id="pay-diskon">- Rp 0</span>
+                    </div>
+                    {{-- Info voucher: hanya muncul jika pakai voucher --}}
+                    <div class="mb-2" id="pay-voucher-row" style="display:none;">
+                        <div class="p-2" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;">
+                            <i class="bi bi-ticket-perforated me-1 text-warning"></i>
+                            <span class="text-warning fw-600">Voucher: </span>
+                            <strong id="pay-voucher-kode" style="color:#d97706;"></strong>
+                        </div>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">Pajak (10%)</span>
@@ -179,25 +208,71 @@
 
 @push('scripts')
 <script>
-const TAX_RATE = 0.10;
 let totalBayar = 0;
 
-function bukaPembayaran(id, nama, kode, subtotal) {
-    const pajak = subtotal * TAX_RATE;
-    totalBayar  = subtotal + pajak;
+/**
+ * @param {number} id           - ID transaksi
+ * @param {string} nama         - Nama customer
+ * @param {string} kode         - Kode transaksi
+ * @param {number} subtotal     - total_harga (sebelum diskon & pajak)
+ * @param {number} diskon       - Nominal diskon dari DB
+ * @param {number} persenDiskon - Persentase diskon dari DB (0/5/10/15)
+ * @param {number} pajak        - Nilai pajak dari DB
+ * @param {number} totalDB      - total_bayar dari DB (nilai final)
+ * @param {string} kodeVoucher  - Kode voucher (kosong jika tidak ada)
+ * @param {boolean} isMember    - Apakah customer member
+ */
+function bukaPembayaran(id, nama, kode, subtotal, diskon, persenDiskon, pajak, totalDB, kodeVoucher, isMember) {
+    // ── Gunakan nilai dari DB, BUKAN hitung ulang ─────────────────
+    totalBayar = totalDB;
 
-    document.getElementById('pay-customer').textContent  = nama;
-    document.getElementById('pay-kode').textContent      = kode;
-    document.getElementById('pay-subtotal').textContent  = 'Rp ' + subtotal.toLocaleString('id-ID');
-    document.getElementById('pay-pajak').textContent     = 'Rp ' + Math.round(pajak).toLocaleString('id-ID');
-    document.getElementById('pay-total').textContent     = 'Rp ' + Math.round(totalBayar).toLocaleString('id-ID');
-    document.getElementById('pay-uang-diterima').value   = '';
+    // ── Isi info customer ─────────────────────────────────────────
+    let namaHtml = nama;
+    if (isMember) namaHtml += ' <span class="badge" style="background:linear-gradient(135deg,#10b981,#059669);font-size:9px;"><i class="bi bi-star-fill"></i> Member</span>';
+    document.getElementById('pay-customer').innerHTML = namaHtml;
+    document.getElementById('pay-kode').textContent   = kode;
+
+    // ── Isi rincian harga ─────────────────────────────────────────
+    document.getElementById('pay-subtotal').textContent = 'Rp ' + Math.round(subtotal).toLocaleString('id-ID');
+    document.getElementById('pay-pajak').textContent    = 'Rp ' + Math.round(pajak).toLocaleString('id-ID');
+    document.getElementById('pay-total').textContent    = 'Rp ' + Math.round(totalDB).toLocaleString('id-ID');
+
+    // ── Tampilkan/sembunyikan baris diskon ────────────────────────
+    const diskonRow   = document.getElementById('pay-diskon-row');
+    const diskonLabel = document.getElementById('pay-diskon-label');
+    const diskonVal   = document.getElementById('pay-diskon');
+
+    if (diskon > 0 && persenDiskon > 0) {
+        let labelDiskon = `Diskon (${persenDiskon}%)`;
+        if (isMember && kodeVoucher) labelDiskon += ' 🌟+🎟️';
+        else if (isMember)           labelDiskon += ' ⭐ Member';
+        else if (kodeVoucher)        labelDiskon += ' 🎟️ Voucher';
+
+        diskonLabel.textContent   = labelDiskon;
+        diskonVal.textContent     = '- Rp ' + Math.round(diskon).toLocaleString('id-ID');
+        diskonRow.style.display   = 'flex';
+    } else {
+        diskonRow.style.display = 'none';
+    }
+
+    // ── Tampilkan/sembunyikan info voucher ────────────────────────
+    const voucherRow  = document.getElementById('pay-voucher-row');
+    const voucherKode = document.getElementById('pay-voucher-kode');
+    if (kodeVoucher && kodeVoucher.trim() !== '') {
+        voucherKode.textContent  = kodeVoucher;
+        voucherRow.style.display = 'block';
+    } else {
+        voucherRow.style.display = 'none';
+    }
+
+    // ── Reset input uang ──────────────────────────────────────────
+    document.getElementById('pay-uang-diterima').value       = '';
     document.getElementById('pay-kembalian-box').style.display = 'none';
     document.getElementById('pay-tunai-box').style.display     = 'block';
-    document.getElementById('pay-metode').value          = 'tunai';
-    document.getElementById('input-metode').value        = 'tunai';
+    document.getElementById('pay-metode').value               = 'tunai';
+    document.getElementById('input-metode').value             = 'tunai';
 
-    // Set action form ke route ambil
+    // ── Set action form ke route ambil ────────────────────────────
     document.getElementById('formAmbil').action = `/transaksis/${id}/ambil`;
 
     new bootstrap.Modal(document.getElementById('modalPembayaran')).show();

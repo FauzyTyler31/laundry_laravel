@@ -51,22 +51,53 @@ class TransaksiController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'customer_id'          => 'required|exists:customers,id',
-            'tanggal_masuk'        => 'required|date',
-            'estimasi_selesai'     => 'nullable|date|after_or_equal:tanggal_masuk',
-            'catatan'              => 'nullable|string|max:500',
-            'services'             => 'required|array|min:1',
+            'customer_id'                 => 'required_without:customer_baru|nullable|exists:customers,id',
+            'customer_baru'               => 'required_without:customer_id|nullable|boolean',
+            'nama_baru'                   => 'required_if:customer_baru,1|nullable|string|max:100',
+            'telepon_baru'                => 'required_if:customer_baru,1|nullable|string|max:20',
+            'alamat_baru'                 => 'nullable|string|max:255',
+            'kode_voucher'                => 'nullable|string|max:50',
+            'tanggal_masuk'               => 'required|date',
+            'estimasi_selesai'            => 'nullable|date|after_or_equal:tanggal_masuk',
+            'catatan'                     => 'nullable|string|max:500',
+            'services'                    => 'required|array|min:1',
             'services.*.jenis_service_id' => 'required|exists:jenis_services,id',
-            'services.*.berat_kg'           => 'required|numeric|min:0.1',
+            'services.*.berat_kg'         => 'required|numeric|min:0.1',
         ], [
-            'customer_id.required'  => 'Customer wajib dipilih.',
-            'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
-            'services.required'     => 'Minimal satu jenis service wajib dipilih.',
-            'services.min'          => 'Minimal satu jenis service wajib dipilih.',
+            'customer_id.required_without' => 'Customer wajib dipilih atau daftarkan customer baru.',
+            'nama_baru.required_if'        => 'Nama customer baru wajib diisi.',
+            'telepon_baru.required_if'     => 'Nomor telepon customer baru wajib diisi.',
+            'tanggal_masuk.required'       => 'Tanggal masuk wajib diisi.',
+            'services.required'            => 'Minimal satu jenis service wajib dipilih.',
+            'services.min'                 => 'Minimal satu jenis service wajib dipilih.',
         ]);
 
         DB::beginTransaction();
         try {
+            // ════════════════════════════════════════════════════════════
+            // STEP 1 — Tentukan / buat customer
+            // ════════════════════════════════════════════════════════════
+            if ($request->customer_baru) {
+                /**
+                 * Customer BARU:
+                 *  - is_member ditentukan berdasarkan checkbox daftar_member
+                 *  - member_discount_used = false →  kalau daftar member, dia berhak dapat diskon pertama
+                 */
+                $isDaftarMember = $request->boolean('daftar_member');
+                $customer = Customer::create([
+                    'nama'                 => $request->nama_baru,
+                    'telepon'              => $request->telepon_baru,
+                    'alamat'               => $request->alamat_baru,
+                    'is_member'            => $isDaftarMember,
+                    'member_discount_used' => false,   
+                ]);
+            } else {
+                $customer = Customer::findOrFail($request->customer_id);
+            }
+
+            // ════════════════════════════════════════════════════════════
+            // STEP 2 — Hitung subtotal semua layanan
+            // ════════════════════════════════════════════════════════════
             $totalHarga = 0;
             $details    = [];
 
@@ -82,32 +113,94 @@ class TransaksiController extends Controller
                 ];
             }
 
-            $pajak      = round($totalHarga * 0.10, 2);
-            $totalBayar = $totalHarga + $pajak;
+            // ════════════════════════════════════════════════════════════
+            // STEP 3 — Tentukan kelayakan diskon
+            // ════════════════════════════════════════════════════════════
+            /**
+             * Diskon Member (5%):
+             *   HANYA berlaku jika:
+             *   1. customer->is_member = true
+             *   2. customer->member_discount_used = false  ← belum pernah pakai
+             *
+             * Diskon Voucher (10%):
+             *   Berlaku kapanpun selama kode_voucher diisi dan valid.
+             *
+             * Kombinasi:
+             *   Jika keduanya berlaku → 5% + 10% = 15%
+             */
+            $memberDiscountEligible = $customer->isMemberDiscountEligible();
+            $hasVoucher             = !empty(trim($request->kode_voucher ?? ''));
 
+            // Hitung persen diskon berdasarkan eligibility
+            $persenMember  = $memberDiscountEligible ? 5  : 0;
+            $persenVoucher = $hasVoucher             ? 10 : 0;
+            $persenDiskon  = $persenMember + $persenVoucher;   // max = 15%
+
+            // ════════════════════════════════════════════════════════════
+            // STEP 4 — Hitung nilai finansial
+            // ════════════════════════════════════════════════════════════
+            /**
+             * Urutan hitung (sesuai ketentuan):
+             *   1. diskon   = totalHarga × persenDiskon%
+             *   2. setelah  = totalHarga - diskon
+             *   3. pajak    = setelah × 10%            (pajak dihitung SETELAH diskon)
+             *   4. total    = setelah + pajak
+             */
+            $diskon        = round($totalHarga * ($persenDiskon / 100), 2);
+            $setelahDiskon = $totalHarga - $diskon;
+            $pajak         = round($setelahDiskon * 0.10, 2);
+            $totalBayar    = $setelahDiskon + $pajak;
+
+            // ════════════════════════════════════════════════════════════
+            // STEP 5 — Simpan transaksi
+            // ════════════════════════════════════════════════════════════
             $transaksi = Transaksi::create([
-                'customer_id'      => $request->customer_id,
+                'customer_id'      => $customer->id,
                 'user_id'          => auth()->id(),
                 'tanggal_masuk'    => $request->tanggal_masuk,
                 'estimasi_selesai' => $request->estimasi_selesai,
                 'total_harga'      => $totalHarga,
+                'diskon'           => $diskon,
+                'persen_diskon'    => $persenDiskon,
                 'pajak'            => $pajak,
                 'total_bayar'      => $totalBayar,
                 'status'           => 0,
                 'catatan'          => $request->catatan,
+                'kode_voucher'     => $hasVoucher
+                                      ? strtoupper(trim($request->kode_voucher))
+                                      : null,
             ]);
 
             foreach ($details as $detail) {
                 $transaksi->details()->create($detail);
             }
 
+            // ════════════════════════════════════════════════════════════
+            // STEP 6 — Tandai diskon member sudah dipakai (jika berlaku)
+            // ════════════════════════════════════════════════════════════
+            /**
+             * Hanya dilakukan setelah transaksi tersimpan (dalam satu DB transaction).
+             * Setelah ini, isMemberDiscountEligible() akan return false untuk transaksi berikutnya.
+             */
+            if ($memberDiscountEligible) {
+                $customer->markMemberDiscountUsed();
+            }
+
             DB::commit();
-            return redirect()->route('transaksis.show', $transaksi)->with('success', 'Transaksi berhasil dibuat! Kode: ' . $transaksi->kode_transaksi);
+
+            $msg = 'Transaksi berhasil dibuat! Kode: ' . $transaksi->kode_transaksi;
+            if ($persenDiskon > 0) {
+                $msg .= " (Diskon {$persenDiskon}% diterapkan)";
+            }
+
+            return redirect()->route('transaksis.show', $transaksi)->with('success', $msg);
+
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal membuat transaksi: ' . $e->getMessage())->withInput();
         }
     }
+
 
     public function show(Transaksi $transaksi)
     {

@@ -12,7 +12,8 @@ class Transaksi extends Model
     protected $fillable = [
         'kode_transaksi', 'customer_id', 'user_id', 'tanggal_masuk',
         'estimasi_selesai', 'tanggal_ambil', 'total_harga', 'pajak',
-        'total_bayar', 'status', 'catatan', 'operator_ambil_id',
+        'diskon', 'persen_diskon', 'total_bayar', 'status', 'catatan',
+        'operator_ambil_id', 'kode_voucher',
     ];
 
     protected function casts(): array
@@ -23,6 +24,8 @@ class Transaksi extends Model
             'tanggal_ambil'     => 'date',
             'total_harga'       => 'decimal:2',
             'pajak'             => 'decimal:2',
+            'diskon'            => 'decimal:2',
+            'persen_diskon'     => 'decimal:2',
             'total_bayar'       => 'decimal:2',
         ];
     }
