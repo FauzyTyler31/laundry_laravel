@@ -143,6 +143,10 @@
                         <span class="text-muted">Subtotal Layanan</span>
                         <span class="fw-600" id="pay-subtotal"></span>
                     </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Pajak (10%)</span>
+                        <span class="fw-600" style="color:#f59e0b;" id="pay-pajak"></span>
+                    </div>
                     {{-- Baris diskon: hanya muncul jika ada diskon --}}
                     <div class="d-flex justify-content-between mb-2" id="pay-diskon-row" style="display:none!important;">
                         <span class="text-success" id="pay-diskon-label">Diskon (0%)</span>
@@ -156,10 +160,10 @@
                             <strong id="pay-voucher-kode" style="color:#d97706;"></strong>
                         </div>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
+                    <!-- <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">Pajak (10%)</span>
                         <span class="fw-600" style="color:#f59e0b;" id="pay-pajak"></span>
-                    </div>
+                    </div> -->
                     <hr class="my-2">
                     <div class="d-flex justify-content-between">
                         <span class="fw-700 fs-6">Total Bayar</span>

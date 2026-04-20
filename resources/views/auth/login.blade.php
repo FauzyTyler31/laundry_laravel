@@ -190,7 +190,7 @@
                 <i class="bi bi-arrow-right-circle me-2"></i>Masuk ke Sistem
             </button>
         </form>
-
+<!-- 
         <div class="demo-accounts">
             <h6>Akun Demo</h6>
             <div class="demo-item" onclick="fillLogin('admin','admin123')">
@@ -205,7 +205,7 @@
                 <span class="demo-role" style="color:#f472b6;"><i class="bi bi-bar-chart-fill me-1"></i>Pimpinan</span>
                 <span class="demo-cred">pimpinan / pimpinan123</span>
             </div>
-        </div>
+        </div> -->
     </div>
 
     <script>

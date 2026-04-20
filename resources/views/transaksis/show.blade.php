@@ -218,7 +218,10 @@
         </div>
         @endif
 
-        <div class="mt-2">
+        <div class="mt-2 mb-2">
+            <a href="{{ route('transaksis.print', $transaksi) }}" target="_blank" class="btn btn-info text-white w-100 mb-2">
+                <i class="bi bi-printer me-2"></i>Print Invoice
+            </a>
             <a href="{{ route('transaksis.index') }}" class="btn btn-light w-100">
                 <i class="bi bi-arrow-left me-1"></i>Kembali
             </a>

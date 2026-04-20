@@ -72,14 +72,7 @@
                         </td>
                         <td>{{ $trx->tanggal_masuk->format('d/m/Y') }}</td>
                         <td>
-                            @if($trx->estimasi_selesai)
-                                {{ $trx->estimasi_selesai->format('d/m/Y') }}
-                                @if($trx->estimasi_selesai->isPast() && $trx->status < 2)
-                                    <span class="badge bg-danger ms-1" style="font-size:10px;">Terlambat</span>
-                                @endif
-                            @else
-                                <span class="text-muted">-</span>
-                            @endif
+                            {{ $trx->estimasi_selesai->format('d/m/Y') }}
                         </td>
                         <td class="fw-700">Rp {{ number_format($trx->total_harga, 0, ',', '.') }}</td>
                         <td>
@@ -92,6 +85,9 @@
                             <div class="d-flex gap-1">
                                 <a href="{{ route('transaksis.show', $trx) }}" class="btn btn-sm" style="background:#f1f5f9;" title="Detail">
                                     <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ route('transaksis.print', $trx) }}" target="_blank" class="btn btn-sm btn-info text-white" title="Print Invoice">
+                                    <i class="bi bi-printer"></i>
                                 </a>
                                 @if($trx->status == 2)
                                 <form action="{{ route('transaksis.ambil', $trx) }}" method="POST" onsubmit="return confirm('Tandai pakaian sudah diambil?')">

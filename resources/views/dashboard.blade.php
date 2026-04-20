@@ -79,7 +79,7 @@
 <div class="row g-3">
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header">
+            <!-- <div class="card-header">
                 <h6 class="mb-0 fw-700">Status Transaksi</h6>
             </div>
             <div class="card-body">
@@ -100,7 +100,7 @@
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </div> -->
         </div>
     </div>
 </div>

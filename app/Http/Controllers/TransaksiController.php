@@ -269,4 +269,10 @@ class TransaksiController extends Controller
         $transaksis = $query->latest()->paginate(10)->withQueryString();
         return view('transaksis.pengambilan', compact('transaksis'));
     }
+
+    public function print(Transaksi $transaksi)
+    {
+        $transaksi->load(['customer', 'user', 'operatorAmbil', 'details.jenisService']);
+        return view('transaksis.print', compact('transaksi'));
+    }
 }

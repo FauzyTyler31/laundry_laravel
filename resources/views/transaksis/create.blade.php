@@ -101,7 +101,7 @@
                             <label class="form-check-label fw-700 ms-2" for="daftarMemberCheck" style="cursor: pointer; padding-top: 3px;">
                                 Daftar sebagai Member <span class="badge bg-success ms-1">Diskon 5%</span>
                             </label>
-                            <small class="d-block text-muted mt-1">Dapatkan potongan harga 5% dengan mendaftar sebagai member!</small>
+                            <small class="d-block text-muted mt-1">Dapatkan potongan harga 5% dengan mendaftar sebagai member baru!</small>
                         </div>
                         <div class="row g-2">
                             <div class="col-md-6">

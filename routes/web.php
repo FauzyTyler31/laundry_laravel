@@ -41,6 +41,7 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/transaksis/{transaksi}/status', [TransaksiController::class, 'updateStatus'])->name('transaksis.update-status');
         Route::patch('/transaksis/{transaksi}/ambil', [TransaksiController::class, 'ambil'])->name('transaksis.ambil');
         Route::get('/pengambilan', [TransaksiController::class, 'pengambilan'])->name('transaksis.pengambilan');
+        Route::get('/transaksis/{transaksi}/print', [TransaksiController::class, 'print'])->name('transaksis.print');
     });
 
     // Laporan - Pimpinan & Admin
